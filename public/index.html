@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiniMax Video</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+<div class="app">
+  <!-- 顶部 -->
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-mark">M</span>
+      <span>MiniMax Video</span>
+    </div>
+    <div class="topbar-meta">
+      <span class="dot"></span>
+      <span>本地服务 · :3000</span>
+    </div>
+  </div>
+
+  <!-- API Key -->
+  <div class="section">
+    <div class="section-label">API Key</div>
+    <div class="field">
+      <div class="api-key-wrap">
+        <input type="password" id="apiKey" placeholder="eyJhbGciOiJIUzI1NiIs...">
+        <button class="icon-btn" onclick="toggleKey()" id="toggleKeyBtn">显示</button>
+      </div>
+      <div class="hint">从 <a href="https://platform.minimaxi.com/user-center/basic-information/interface-key" target="_blank">MiniMax 控制台</a> 获取,仅保存在本地浏览器</div>
+    </div>
+  </div>
+
+  <!-- 参数 -->
+  <div class="section">
+    <div class="section-label">参数</div>
+    <div class="field-row-3">
+      <div>
+        <div class="field-label">模型</div>
+        <select id="model">
+          <option value="MiniMax-Hailuo-2.3">Hailuo-2.3</option>
+          <option value="MiniMax-Hailuo-2.3-Fast">Hailuo-2.3-Fast</option>
+          <option value="MiniMax-Hailuo-02">Hailuo-02</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">分辨率</div>
+        <select id="resolution">
+          <option value="768P">768P</option>
+          <option value="1080P">1080P</option>
+          <option value="720P">720P</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">时长</div>
+        <select id="duration">
+          <option value="6">6 秒</option>
+          <option value="10">10 秒</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 描述 -->
+  <div class="section">
+    <div class="section-label">描述</div>
+    <div class="field">
+      <textarea id="prompt" placeholder="例:一只橘猫在窗台上看雨 [推进],然后猫转头看镜头 [固定镜头]"></textarea>
+      <div class="presets">
+        <span class="preset" onclick="usePreset(this)">夕阳海边,海浪拍礁石 [推进]</span>
+        <span class="preset" onclick="usePreset(this)">森林小鹿抬头 [拉远]</span>
+        <span class="preset" onclick="usePreset(this)">都市夜景延时 [上升]</span>
+        <span class="preset" onclick="usePreset(this)">宇航员漫步月球 [跟随]</span>
+      </div>
+      <div class="hint">运镜指令:[推进] [拉远] [左移] [右移] [左摇] [右摇] [上升] [下降] [固定]</div>
+    </div>
+  </div>
+
+  <!-- 首帧图 -->
+  <div class="section">
+    <div class="section-label">首帧图 <span style="font-weight:400;text-transform:none;letter-spacing:0;color:#aaa">— 可选,提供后自动切换为图生视频</span></div>
+    <div class="field">
+      <label class="upload" id="uploadArea" for="imageInput">
+        <div class="upload-hint" id="uploadHint">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          点击或拖拽上传 JPG / PNG,小于 5MB
+        </div>
+        <img id="imagePreview" style="display:none">
+        <input type="file" id="imageInput" accept="image/*" onchange="handleImage(event)">
+      </label>
+    </div>
+  </div>
+
+  <!-- 提交 -->
+  <div class="section">
+    <button class="btn btn-primary" id="generateBtn" onclick="generate()">开始生成</button>
+    <div class="status" id="statusBox">
+      <div class="status-title" id="statusTitle">准备中...</div>
+      <div class="status-meta" id="statusMeta"></div>
+    </div>
+  </div>
+
+  <!-- 历史 -->
+  <div class="section">
+    <div class="section-label">
+      <span>历史 <span id="historyCount" style="color:#bbb;font-weight:400"></span></span>
+      <div class="actions">
+        <button class="btn btn-ghost btn-xs" onclick="refreshAllHistory()">刷新状态</button>
+        <div class="menu">
+          <button class="btn btn-ghost btn-xs" onclick="toggleMenu(event)">⋯</button>
+          <div class="menu-list" id="historyMenu">
+            <div class="menu-item" onclick="exportJSON()">导出 JSON</div>
+            <div class="menu-item" onclick="exportCSV()">导出 CSV</div>
+            <div class="menu-divider"></div>
+            <div class="menu-item" onclick="document.getElementById('importInput').click()">导入...</div>
+            <div class="menu-item" id="menuCleanOrphan" onclick="openCleanOrphanModal()">清理未关联视频</div>
+            <div class="menu-item danger" onclick="clearAllHistory()">清空</div>
+          </div>
+        </div>
+        <input type="file" id="importInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
+      </div>
+    </div>
+    <div class="history" id="historyList">
+      <div class="empty">还没有历史任务</div>
+    </div>
+  </div>
+</div>
+
+<!-- 视频预览弹窗 -->
+<div class="modal-backdrop" id="videoModal" onclick="onVideoModalBackdrop(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="min-width:0;flex:1">
+        <div class="modal-title" id="modalTitle">视频预览</div>
+        <div class="modal-meta" id="modalMeta"></div>
+      </div>
+      <button class="modal-close" onclick="closeVideoModal()" title="关闭 (ESC)">×</button>
+    </div>
+    <div class="modal-body">
+      <video id="modalVideo" controls></video>
+    </div>
+    <div class="modal-footer">
+      <span id="modalFileId"></span>
+      <div class="actions">
+        <button class="btn btn-secondary btn-xs" id="modalDownloadBtn">下载</button>
+        <button class="btn btn-ghost btn-xs" onclick="closeVideoModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 通用对话框 -->
+<div class="modal-backdrop" id="dialogBackdrop" onclick="onDialogBackdrop(event)">
+  <div class="modal dialog" onclick="event.stopPropagation()" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title" id="dialogTitle">提示</div>
+      <button class="modal-close" onclick="dialog.cancel()" title="关闭 (ESC)">×</button>
+    </div>
+    <div class="modal-body" id="dialogMessage"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-xs" id="dialogCancelBtn" onclick="dialog.cancel()">取消</button>
+      <button class="btn dialog-btn-primary btn-xs" id="dialogConfirmBtn" onclick="dialog.ok()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 未关联视频清理列表 -->
+<div class="modal-backdrop" id="cleanOrphanModal" onclick="onCleanOrphanBackdrop(event)">
+  <div class="modal" onclick="event.stopPropagation()" style="max-width:560px">
+    <div class="modal-header">
+      <div style="min-width:0;flex:1">
+        <div class="modal-title">清理未关联视频</div>
+        <div class="modal-meta" id="cleanOrphanMeta">共 0 个 / 0 B</div>
+      </div>
+      <button class="modal-close" onclick="closeCleanOrphanModal()" title="关闭 (ESC)">×</button>
+    </div>
+    <div class="clean-orphan-list" id="cleanOrphanList">
+      <div class="orphan-empty">加载中...</div>
+    </div>
+    <div class="modal-footer" style="background:#fff;justify-content:space-between;padding:12px 16px;border-top:1px solid #f0f0f0">
+      <button class="btn btn-ghost btn-xs" id="cleanOrphanToggleAll" onclick="toggleAllOrphans()">全选/反选</button>
+      <div class="actions" style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-xs" onclick="closeCleanOrphanModal()">取消</button>
+        <button class="btn dialog-btn-primary btn-xs dialog-confirm-danger" id="cleanOrphanConfirm" onclick="confirmCleanOrphans()" disabled>清理 0 个</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JS 模块(顺序:工具 → API → 组件 → 业务) -->
+<script type="module" src="js/utils.js"></script>
+<script type="module" src="js/api.js"></script>
+<script type="module" src="js/components.js"></script>
+<script type="module" src="js/modal.js"></script>
+<script type="module" src="js/history.js"></script>
+<script type="module" src="js/generate.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

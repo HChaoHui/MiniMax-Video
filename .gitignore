@@ -1,0 +1,11 @@
+# 过滤掉node_modules包
+node_modules
+
+# 过滤掉webStorm Idea的配置
+.idea/
+
+unpackage/
+
+.DS_Store
+
+data/

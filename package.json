@@ -1,0 +1,14 @@
+{
+  "name": "minimax-video-demo",
+  "version": "1.0.0",
+  "description": "MiniMax 视频生成 API 前端 Demo(文生视频 + 图生视频)",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
